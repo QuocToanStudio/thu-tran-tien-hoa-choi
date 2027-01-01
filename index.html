@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Thú Trận">
+<meta name="theme-color" content="#33285f">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<meta name="robots" content="noindex">
+<title>Thú Trận Tiến Hóa</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#33285f;color:#fff;font:17px/1.5 system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* chừa tai thỏ và thanh ngang dưới đáy iPhone */
+div#khung{position:fixed;inset:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:grid;place-items:center}
+canvas#game{width:min(100%,64vh);height:100%;display:block;touch-action:none;outline:none;background:#33285f}
+div#cho{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:24px;text-align:center;background:#33285f}
+div#cho img{width:132px;border-radius:30px}
+div#thanh{width:min(70vw,280px);height:12px;border-radius:6px;background:#1d1833;overflow:hidden}
+div#day{height:100%;width:0;background:#ffcf33}
+p#chu{margin:0;max-width:32em;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<div id="khung"><canvas id="game" tabindex="-1"></canvas></div>
+<div id="cho"><img src="icon.png" alt=""><div id="thanh"><div id="day"></div></div><p id="chu" role="status">Đang tải game</p></div>
+<script src="Build/web.loader.js"></script>
+<script>
+{
+ const $ = i => document.getElementById(i), cho = $('cho');
+ const hong = m => { cho.hidden = false; cho.style.display = ''; $('thanh').hidden = true; $('chu').textContent = m; };
+ // không có dòng này thì iPhone gạt nút im lặng là mất tiếng game
+ try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+ addEventListener('gesturestart', e => e.preventDefault());
+ // web-tai-game/dong_goi_pages.py điền danh sách mảnh vào đây cho bản đặt trên GitHub Pages. Để null thì tải thẳng từ máy chủ trong nhà
+ const MANH = {"data":[{"ten":"8384b063f1095463a812.wasm","co":3647171},{"ten":"e4e0aaf4cc14e8e752af.wasm","co":3688418},{"ten":"fbcefbc6464c77951fbb.wasm","co":3772479},{"ten":"2c56cdb3860e43a41130.wasm","co":3585120},{"ten":"8af3f1b416f29b946dda.wasm","co":3704464},{"ten":"99e0fe666508c591cb71.wasm","co":3698924},{"ten":"39dcc0217eac40597c7c.wasm","co":3682352},{"ten":"dfdfdbd9c364020b5657.wasm","co":3700529},{"ten":"91577bc15659d2991311.wasm","co":3719937},{"ten":"dbeaa483891e1bd3c2c1.wasm","co":3700396},{"ten":"d22b17420ccdc6711078.wasm","co":3681699},{"ten":"8c943428492371ceaea9.wasm","co":3726532},{"ten":"3f82f0a3c58d6d993910.wasm","co":3711358},{"ten":"dc277017233e6242795f.wasm","co":3712931},{"ten":"361e67f9450b3366bb8a.wasm","co":3685509},{"ten":"cc26692cb5eac319b3f8.wasm","co":3686395},{"ten":"531fd765604138ce434a.wasm","co":3701545},{"ten":"6fb1a85dbe1d74cc152b.wasm","co":3720502},{"ten":"9a96a4b673c85f72b03b.wasm","co":3727646},{"ten":"2dcb51d366ecadf8202d.wasm","co":3675402},{"ten":"04d09f654de4c26879e3.wasm","co":3692139},{"ten":"bc839ed73983f480391d.wasm","co":3710404},{"ten":"7b3770e473eef3701108.wasm","co":3711635},{"ten":"d9f764fcede48ee511ae.wasm","co":3722998},{"ten":"58ce5af595c66bf5efea.wasm","co":3708897},{"ten":"f89096dd6070bfc8e335.wasm","co":3674110},{"ten":"588c18bb30f51026652c.wasm","co":3706545},{"ten":"3869cd8d423e4de1c92d.wasm","co":3729472},{"ten":"792c45a6317851dd3636.wasm","co":3659629},{"ten":"291aa5835f890460cbaa.wasm","co":2956885},{"ten":"6398cc6998ad86e870f5.wasm","co":1416762},{"ten":"6bfe3bcfd36075131b06.wasm","co":472305}],"framework":[{"ten":"3da29fcb736c53ba342c.wasm","co":89917}],"wasm":[{"ten":"bc81d3e91d712d4cd1b7.wasm","co":1564309},{"ten":"4351dc6df3bc128d3b2a.wasm","co":1238324},{"ten":"042c3db32b7a0137cd78.wasm","co":1261596},{"ten":"d32f4bebad8f4d0aa291.wasm","co":755773},{"ten":"3a2454100a74511a07e4.wasm","co":1272930},{"ten":"3b61cb313c3ad2400aba.wasm","co":997025},{"ten":"7c0bc9827360e46b3020.wasm","co":724423},{"ten":"74a3116d54b209f44fac.wasm","co":835582},{"ten":"f429959e05c572f99ba8.wasm","co":1372698},{"ten":"96ad224de952229d3d20.wasm","co":1227543},{"ten":"0b5ae69ecf1bf9f89cac.wasm","co":1127414}]};
+ const so = v => (v / 1e6).toFixed(0), nghi = ms => new Promise(r => setTimeout(r, ms));
+ const ve = (p, chu) => { $('day').style.width = p * 100 + '%'; $('chu').textContent = chu; };
+ // mạng chập chờn thì chỉ tải lại mảnh hỏng, 20 giây không nhận được gì cũng coi là hỏng
+ const motManh = async (m, them) => {
+  for (let lan = 1; ; lan++) {
+   const cat = new AbortController(); let nhan = 0, hen; const gia = () => { clearTimeout(hen); hen = setTimeout(() => cat.abort(), 20000); }; gia();
+   try {
+    const r = await fetch('Build/' + m.ten, { signal: cat.signal }); if (!r.ok) throw new Error('máy chủ báo ' + r.status);
+    const doc = r.body.getReader(), kho = [];
+    for (;;) { const { done, value } = await doc.read(); if (done) break; gia(); kho.push(value); nhan += value.length; them(value.length); }
+    if (nhan !== m.co) throw new Error('thiếu dữ liệu');
+    clearTimeout(hen);
+    return await new Response(new Blob(kho).stream().pipeThrough(new DecompressionStream('gzip'))).blob();
+   } catch (e) { clearTimeout(hen); them(-nhan); if (lan >= 8) throw new Error('mạng đứt giữa chừng, hãy tải lại trang (' + e.message + ')'); await nghi(Math.min(lan, 5) * 700); }
+  }
+ };
+ const taiTep = async () => {
+  if (!MANH) return { data: 'Build/web.data', framework: 'Build/web.framework.js', wasm: 'Build/web.wasm' }; // bỏ đuôi .gz, máy chủ tự tìm: phần mềm tải tệp như IDM hễ thấy .gz là giành mất, game không mở được
+  if (!window.DecompressionStream) throw new Error('cần iPhone chạy iOS 16.4 trở lên');
+  const viec = Object.entries(MANH).flatMap(([loai, ds]) => ds.map((m, i) => ({ loai, i, m }))), tong = viec.reduce((t, v) => t + v.m.co, 0), xong = { data: [], framework: [], wasm: [] };
+  let co = 0, ke = 0;
+  const tho = async () => { while (ke < viec.length) { const v = viec[ke++]; xong[v.loai][v.i] = await motManh(v.m, n => { co += n; ve(co / tong * 0.9, 'Đang tải game ' + so(co) + '/' + so(tong) + ' MB'); }); } };
+  await Promise.all([1, 2, 3, 4].map(tho));
+  const url = (loai, type) => URL.createObjectURL(new Blob(xong[loai], { type }));
+  return { data: url('data', 'application/octet-stream'), framework: url('framework', 'text/javascript'), wasm: url('wasm', 'application/wasm') };
+ };
+ const kiem = new URLSearchParams(location.search).get('kiem'); // máy tự chơi để kiểm, xem AutoPilot.cs
+ if (typeof createUnityInstance !== 'function') hong('Không tải được game. Kiểm tra Wi-Fi rồi mở lại trang.');
+ else if (!document.createElement('canvas').getContext('webgl2')) hong('Trình duyệt này quá cũ. Cần iPhone chạy iOS 15 trở lên.');
+ else taiTep().then(t => createUnityInstance($('game'), {
+  arguments: kiem === null ? [] : ['-autopilot', '/tmp/kiem', ...kiem.split(' ').filter(Boolean)],
+  dataUrl: t.data,
+  frameworkUrl: t.framework,
+  codeUrl: t.wasm,
+  streamingAssetsUrl: 'StreamingAssets',
+  companyName: "Quoc Toan Studio",
+  productName: "Thú Trận Tiến Hóa",
+  productVersion: "0.2.0",
+  autoSyncPersistentDataPath: true,           // mỗi lần game lưu là ghi xuống bộ nhớ trình duyệt
+  devicePixelRatio: Math.min(devicePixelRatio || 1, 2), // iPhone 3x vẽ đủ điểm ảnh thì nóng máy mà mắt khó thấy khác
+  showBanner: (m, loai) => { console[loai === 'error' ? 'error' : 'warn'](m); if (loai === 'error') hong('Game gặp lỗi. Hãy tải lại trang.'); }
+ }, k => MANH ? ve(0.9 + k * 0.1, 'Đang mở game') : ve(k, 'Đang tải game ' + Math.round(k * 100) + '%')))
+ .then(u => { window.tro = u; cho.style.display = 'none'; })
+ .catch(e => { console.error(e); hong('Không mở được game: ' + e); });
+}
+</script>
+</body>
+</html>
